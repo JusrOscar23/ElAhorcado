@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER-DECODER PRO | EL AHORCADO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        /* --- CONFIGURACIÓN DE VARIABLES --- */
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --bg-dark: #01080e;
+            --bg-card: rgba(1, 15, 25, 0.85);
+            --danger: #ff0055;
+            --success: #00ffa3;
+            --text-main: #e0faff;
+            --glow: 0 0 15px rgba(0, 242, 255, 0.4);
+            --font-main: 'Orbitron', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        /* --- RESET Y BASE --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 50% 50%, #021a2b 0%, #01080e 100%),
+                linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+            color: var(--text-main);
+            font-family: var(--font-main);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL --- */
+        #app-container {
+            position: relative;
+            width: 95%;
+            max-width: 600px;
+            height: 90vh;
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            border-radius: 12px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(0, 242, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        /* --- CABECERA ESTILO HUD --- */
+        header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 242, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .system-status {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .title-glitch {
+            font-size: 1.4rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            position: relative;
+            text-shadow: 2px 0 var(--danger), -2px 0 var(--secondary);
+        }
+
+        /* --- ÁREA VISUAL (SVG) --- */
+        #game-visual-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .hangman-svg {
+            width: 220px;
+            height: 220px;
+            filter: drop-shadow(0 0 10px var(--primary));
+        }
+
+        .part {
+            stroke: var(--primary);
+            stroke-width: 4;
+            fill: none;
+            stroke-linecap: round;
+            opacity: 0.05;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .part.active { opacity: 1; stroke-dashoffset: 0; }
+        .part.error-hit { stroke: var(--danger); }
+
+        /* --- PANELES DE INFORMACIÓN --- */
+        .info-panel {
+            padding: 0 25px;
+            margin-bottom: 20px;
+        }
+
+        .hint-tag {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--secondary);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .hint-text {
+            color: #8be9fd;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            min-height: 40px;
+        }
+
+        .word-container {
+            padding: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            margin: 10px 25px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #word-target {
+            font-size: 2rem;
+            letter-spacing: 12px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 0 15px var(--primary);
+        }
+
+        /* --- ENTRADA Y TECLADO --- */
+        .interaction-zone {
+            padding: 20px 25px;
+            background: rgba(0, 242, 255, 0.05);
+            border-top: 1px solid rgba(0, 242, 255, 0.1);
+        }
+
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            margin-top: 15px;
+        }
+
+        .keyboard-trigger {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            font-family: var(--font-main);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: 0.3s;
+            border-radius: 4px;
+        }
+
+        .keyboard-trigger:hover {
+            background: var(--primary);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* --- PANTALLAS DE ESTADO --- */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(1, 8, 14, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            border-radius: 12px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .overlay h2 { font-size: 2rem; margin-bottom: 20px; }
+        .overlay.win h2 { color: var(--success); text-shadow: 0 0 20px var(--success); }
+        .overlay.lose h2 { color: var(--danger); text-shadow: 0 0 20px var(--danger); }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 480px) {
+            #word-target { font-size: 1.4rem; letter-spacing: 6px; }
+            .hangman-svg { width: 180px; height: 180px; }
+            .title-glitch { font-size: 1.1rem; }
+        }
+
+        /* --- PARTÍCULAS --- */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            background: var(--primary);
+            border-radius: 50%;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <div class="system-status">Core: Active | Sync: 99%</div>
+            <div class="title-glitch">El Ahorcado</div>
+            <div id="high-score" class="system-status">Record: 0</div>
+        </header>
+
+        <div id="game-visual-area">
+            <svg class="hangman-svg" viewBox="0 0 100 120">
+                <path d="M10,110 L90,110 M25,110 L25,10 L70,10 L70,25" stroke="rgba(0,242,255,0.2)" stroke-width="2" fill="none" />
+                
+                <circle id="part-0" cx="70" cy="35" r="10" class="part" />
+                <line id="part-1" x1="70" y1="45" x2="70" y2="80" class="part" />
+                <line id="part-2" x1="70" y1="55" x2="50" y2="70" class="part" />
+                <line id="part-3" x1="70" y1="55" x2="90" y2="70" class="part" />
+                <line id="part-4" x1="70" y1="80" x2="55" y2="105" class="part" />
+                <line id="part-5" x1="70" y1="80" x2="85" y2="105" class="part" />
+            </svg>
+        </div>
+
+        <div class="info-panel">
+            <span class="hint-tag">>> Localizing_Hint...</span>
+            <div id="hint-display" class="hint-text">Iniciando decodificador de memoria...</div>
+        </div>
+
+        <div class="word-container">
+            <div id="word-target">--------</div>
+        </div>
+
+        <div class="interaction-zone">
+            <button class="keyboard-trigger" id="focus-engine">Inyectar Byte</button>
+            <div class="stats-row">
+                <div id="fail-counter">Errores: 0/6</div>
+                <div id="session-score">Sesión: 0</div>
+            </div>
+            <input type="text" id="hidden-input" maxlength="1" autocomplete="off">
+        </div>
+
+        <div id="game-overlay" class="overlay">
+            <h2 id="overlay-title">RESULTADO</h2>
+            <p id="overlay-msg" style="margin-bottom: 30px; font-family: var(--font-mono);"></p>
+            <button class="keyboard-trigger" style="max-width: 200px;" onclick="window.game.reset()">Reintentar</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * CYBER-DECODER ENGINE v3.0
+         * Un motor de juego profesional basado en POO
+         */
+
+        class CyberAudio {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            playBeep(freq, type = 'sine', duration = 0.1) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+        }
+
+        class GameEngine {
+            constructor() {
+                this.words = [
+                    {p: "TRANSFORMATION", h: "Proceso de evolución digital en la infraestructura core."},
+                    {p: "CONCENTRATE", h: "Focalización de recursos de procesamiento en un único nodo central."},
+                    {p: "TECHNOLOGICAL", h: "Referente a la convergencia de ciencia y herramientas aplicadas."},
+                    {p: "MANUFACTURERS", h: "Entidades responsables del ensamblado de hardware a gran escala."},
+                    {p: "REPOSITORY", h: "Almacén centralizado para el control de versiones y activos digitales."},
+                    {p: "COLUMN", h: "Organización vertical de atributos en estructuras de bases de datos relacionales."},
+                    {p: "INTUITION", h: "Capacidad heurística de procesamiento cognitivo no lineal."},
+                    {p: "INDICATORS", h: "Métricas de telemetría utilizadas para medir el rendimiento del sistema."},
+                    {p: "ACCESSORY", h: "Periférico modular que extiende las capacidades del hardware base."},
+                    {p: "CYBERSECURITY", h: "Protocolos integrales de protección contra amenazas en redes globales."},
+                    {p: "CROSS-CUTTING", h: "Funcionalidad transversal que impacta múltiples capas del sistema."},
+                    {p: "CERTIFY", h: "Procedimiento de validación oficial mediante criptografía o auditoría."},
+                    {p: "MANUFACTURER", h: "Proveedor de origen de componentes específicos de microelectrónica."},
+                    {p: "EXPERIENCE", h: "Nivel de interacción y feedback percibido por el operador final."},
+                    {p: "AUTOMATION", h: "Ejecución autónoma de procesos mediante lógica programable."}
+                ];
+
+                this.state = {
+                    currentWord: "",
+                    currentHint: "",
+                    guessedLetters: new Set(),
+                    fails: 0,
+                    score: 0,
+                    highScore: localStorage.getItem('cyber_score') || 0,
+                    isActive: false
+                };
+
+                this.audio = new CyberAudio();
+                this.initElements();
+                this.attachEvents();
+                this.reset();
+            }
+
+            initElements() {
+                this.dom = {
+                    word: document.getElementById('word-target'),
+                    hint: document.getElementById('hint-display'),
+                    fails: document.getElementById('fail-counter'),
+                    input: document.getElementById('hidden-input'),
+                    trigger: document.getElementById('focus-engine'),
+                    overlay: document.getElementById('game-overlay'),
+                    overlayTitle: document.getElementById('overlay-title'),
+                    overlayMsg: document.getElementById('overlay-msg'),
+                    score: document.getElementById('session-score'),
+                    highScore: document.getElementById('high-score')
+                };
+                this.dom.highScore.textContent = `Record: ${this.state.highScore}`;
+            }
+
+            attachEvents() {
+                this.dom.trigger.addEventListener('click', () => this.dom.input.focus());
+                this.dom.input.addEventListener('input', (e) => this.handleInput(e));
+                
+                // Efecto visual al mover el mouse
+                document.addEventListener('mousemove', (e) => {
+                    const moveX = (e.clientX - window.innerWidth / 2) * 0.01;
+                    const moveY = (e.clientY - window.innerHeight / 2) * 0.01;
+                    document.getElementById('app-container').style.transform = `translate(${moveX}px, ${moveY}px)`;
+                });
+            }
+
+            reset() {
+                const randomItem = this.words[Math.floor(Math.random() * this.words.length)];
+                this.state.currentWord = randomItem.p;
+                this.state.currentHint = randomItem.h;
+                this.state.guessedLetters.clear();
+                this.state.fails = 0;
+                this.state.isActive = true;
+
+                this.dom.overlay.style.display = 'none';
+                this.dom.overlay.className = 'overlay';
+                this.dom.hint.textContent = this.state.currentHint;
+                
+                // Limpiar visuales
+                for(let i=0; i<6; i++) {
+                    document.getElementById(`part-${i}`).classList.remove('active', 'error-hit');
+                }
+
+                this.updateUI();
+                this.audio.playBeep(440, 'square', 0.2);
+            }
+
+            handleInput(e) {
+                if(!this.state.isActive) return;
+                
+                const char = e.target.value.toUpperCase();
+                e.target.value = "";
+
+                if(!char.match(/[A-ZÑ]/) || this.state.guessedLetters.has(char)) {
+                    this.audio.playBeep(150, 'sawtooth', 0.1);
+                    return;
+                }
+
+                this.state.guessedLetters.add(char);
+
+                if(this.state.currentWord.includes(char)) {
+                    this.audio.playBeep(880, 'sine', 0.1);
+                    this.createParticles(e.target);
+                } else {
+                    this.state.fails++;
+                    this.audio.playBeep(200, 'triangle', 0.3);
+                    this.triggerFlash();
+                }
+
+                this.updateUI();
+                this.checkGameState();
+            }
+
+            updateUI() {
+                // Actualizar Palabra
+                let display = "";
+                let win = true;
+                for(const l of this.state.currentWord) {
+                    if(this.state.guessedLetters.has(l) || l === '-') {
+                        display += l;
+                    } else {
+                        display += "_";
+                        win = false;
+                    }
+                }
+                this.dom.word.textContent = display;
+
+                // Actualizar Muñeco
+                for(let i=0; i < this.state.fails; i++) {
+                    const part = document.getElementById(`part-${i}`);
+                    if(part) part.classList.add('active', 'error-hit');
+                }
+
+                this.dom.fails.textContent = `Errores: ${this.state.fails}/6`;
+                this.dom.score.textContent = `Sesión: ${this.state.score}`;
+            }
+
+            checkGameState() {
+                const isWin = !this.dom.word.textContent.includes("_");
+                
+                if(isWin) {
+                    this.state.score += 100;
+                    this.endGame(true);
+                } else if(this.state.fails >= 6) {
+                    this.endGame(false);
+                }
+            }
+
+            endGame(isWin) {
+                this.state.isActive = false;
+                this.dom.overlay.style.display = 'flex';
+                this.dom.overlay.classList.add(isWin ? 'win' : 'lose');
+                this.dom.overlayTitle.textContent = isWin ? "ACCESO CONCEDIDO" : "SISTEMA COMPROMETIDO";
+                this.dom.overlayMsg.textContent = isWin ? 
+                    `Has descifrado el término: ${this.state.currentWord}` : 
+                    `Código fallido. La secuencia era: ${this.state.currentWord}`;
+
+                if(this.state.score > this.state.highScore) {
+                    this.state.highScore = this.state.score;
+                    localStorage.setItem('cyber_score', this.state.highScore);
+                    this.dom.highScore.textContent = `Record: ${this.state.highScore}`;
+                }
+
+                const finalFreq = isWin ? 1200 : 80;
+                this.audio.playBeep(finalFreq, 'sine', 1);
+            }
+
+            createParticles() {
+                for(let i=0; i<10; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'particle';
+                    const size = Math.random() * 5 + 2;
+                    p.style.width = `${size}px`;
+                    p.style.height = `${size}px`;
+                    p.style.left = `50%`;
+                    p.style.top = `50%`;
+                    
+                    document.body.appendChild(p);
+                    
+                    const destinationX = (Math.random() - 0.5) * 300;
+                    const destinationY = (Math.random() - 0.5) * 300;
+
+                    p.animate([
+                        { transform: 'translate(0, 0)', opacity: 1 },
+                        { transform: `translate(${destinationX}px, ${destinationY}px)`, opacity: 0 }
+                    ], {
+                        duration: 1000,
+                        easing: 'cubic-bezier(0, .9, .57, 1)'
+                    }).onfinish = () => p.remove();
+                }
+            }
+
+            triggerFlash() {
+                document.body.animate([
+                    { backgroundColor: 'rgba(255,0,85,0.2)' },
+                    { backgroundColor: 'var(--bg-dark)' }
+                ], { duration: 200 });
+            }
+        }
+
+        // Inicialización Global
+        window.game = new GameEngine();
+
+        // Pequeño script decorativo adicional para logs en consola (estilo dev)
+        console.log("%c CYBER-DECODER INITIALIZED ", "background: #00f2ff; color: #000; font-weight: bold;");
+        console.log("Status: 15 words loaded. Logic engine: POO.");
+    </script>
+</body>
+</html>
